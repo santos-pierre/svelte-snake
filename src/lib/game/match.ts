@@ -19,15 +19,22 @@ export type Snake = {
 	ticksPerMove: number;
 	nextMoveTick: number;
 	respawnTick: number | null;
+	/** Set while the player is away. */
+	forfeitTick: number | null;
+	hasForfeited: boolean;
 };
 
 export type Item = { kind: ItemKind; cell: Cell };
 
 export type Match = {
 	tick: number;
+	/** Snakes do not move before this tick. */
+	startTick: number;
 	snakes: Snake[];
 	items: Item[];
 	winnerId: string | null;
+	/** Every player has left. */
+	isCancelled: boolean;
 };
 
 const steps: Record<Direction, Cell> = {
@@ -39,8 +46,15 @@ const steps: Record<Direction, Cell> = {
 
 export const directions = Object.keys(steps) as Direction[];
 
-export function createMatch(playerIds: string[], random: Random): Match {
-	const match: Match = { tick: 0, snakes: [], items: [], winnerId: null };
+export function createMatch(playerIds: string[], random: Random, countdownSeconds = 0): Match {
+	const match: Match = {
+		tick: 0,
+		startTick: countdownSeconds * TICKS_PER_SECOND,
+		snakes: [],
+		items: [],
+		winnerId: null,
+		isCancelled: false
+	};
 	for (const playerId of playerIds) {
 		const snake: Snake = {
 			playerId,
@@ -50,7 +64,9 @@ export function createMatch(playerIds: string[], random: Random): Match {
 			apples: 0,
 			ticksPerMove: TICKS_PER_SECOND / settings.movesPerSecond,
 			nextMoveTick: 0,
-			respawnTick: null
+			respawnTick: null,
+			forfeitTick: null,
+			hasForfeited: false
 		};
 		match.snakes.push(snake);
 		placeSnake(match, snake, random);
@@ -71,8 +87,40 @@ export function steer(match: Match, playerId: string, direction: Direction): Mat
 	return next;
 }
 
+export function disconnect(match: Match, playerId: string): Match {
+	const next = structuredClone(match);
+	const snake = next.snakes.find((s) => s.playerId === playerId);
+	if (!snake || isOver(match) || isAway(snake) || snake.hasForfeited) return match;
+
+	snake.cells = [];
+	snake.turns = [];
+	snake.respawnTick = null;
+	snake.forfeitTick = match.tick + settings.reconnectSeconds * TICKS_PER_SECOND;
+	return next;
+}
+
+export function reconnect(match: Match, playerId: string): Match {
+	const next = structuredClone(match);
+	const snake = next.snakes.find((s) => s.playerId === playerId);
+	if (!snake || isOver(match) || !isAway(snake)) return match;
+
+	snake.forfeitTick = null;
+	snake.respawnTick = match.tick + settings.respawnSeconds * TICKS_PER_SECOND;
+	return next;
+}
+
+export const isOver = (match: Match) => match.winnerId !== null || match.isCancelled;
+export const isAway = (snake: Snake) => snake.forfeitTick !== null;
+
+export function pointsOf(match: Match, snake: Snake): number {
+	if (snake.hasForfeited) return 0;
+
+	const opponents = match.winnerId === snake.playerId ? match.snakes.length - 1 : 0;
+	return snake.apples * settings.pointsPerApple + opponents * settings.pointsPerOpponent;
+}
+
 export function advance(match: Match, random: Random): Match {
-	if (match.winnerId) return match;
+	if (isOver(match)) return match;
 
 	const next = structuredClone(match);
 	next.tick += 1;
@@ -85,12 +133,17 @@ export function advance(match: Match, random: Random): Match {
 	for (const snake of crashed) crash(next, snake);
 
 	for (const snake of next.snakes) {
+		if (snake.forfeitTick !== null && snake.forfeitTick <= next.tick) {
+			snake.forfeitTick = null;
+			snake.hasForfeited = true;
+		}
 		if (snake.respawnTick !== null && snake.respawnTick <= next.tick) {
 			placeSnake(next, snake, random);
 		}
 	}
 	addMissingItems(next, random);
 	next.winnerId = findWinner(next);
+	next.isCancelled = next.snakes.every((s) => s.hasForfeited);
 	return next;
 }
 
@@ -135,7 +188,12 @@ function crash(match: Match, snake: Snake) {
 }
 
 function findWinner({ snakes }: Match) {
-	const [first, second] = snakes.toSorted((a, b) => b.apples - a.apples);
+	const remaining = snakes.filter((s) => !s.hasForfeited);
+	if (remaining.length === 0) return null;
+
+	const [first, second] = remaining.toSorted((a, b) => b.apples - a.apples);
+	if (!second && snakes.length > 1) return isAway(first) ? null : first.playerId;
+
 	const isAhead = first.apples > (second?.apples ?? 0);
 	return first.apples >= settings.applesToWin && isAhead ? first.playerId : null;
 }
@@ -163,7 +221,7 @@ function placeSnake(match: Match, snake: Snake, random: Random) {
 
 	snake.cells = place.cells;
 	snake.direction = place.direction;
-	snake.nextMoveTick = match.tick + snake.ticksPerMove;
+	snake.nextMoveTick = Math.max(match.tick, match.startTick) + snake.ticksPerMove;
 	snake.respawnTick = null;
 }
 

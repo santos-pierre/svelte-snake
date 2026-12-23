@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
 	advance,
 	createMatch,
+	disconnect,
+	isOver,
+	pointsOf,
+	reconnect,
 	steer,
 	TICKS_PER_SECOND,
 	type Cell,
@@ -37,12 +41,14 @@ function snake(
 		ticksPerMove: TICKS_PER_MOVE,
 		nextMoveTick: TICKS_PER_MOVE,
 		respawnTick: null,
+		forfeitTick: null,
+		hasForfeited: false,
 		...overrides
 	};
 }
 
 function matchOf(snakes: Snake[], items: Match['items'] = [farApple]): Match {
-	return { tick: 0, snakes, items, winnerId: null };
+	return { tick: 0, startTick: 0, snakes, items, winnerId: null, isCancelled: false };
 }
 
 function advanceTicks(match: Match, ticks: number) {
@@ -273,5 +279,114 @@ describe('winning', () => {
 
 		const next = move({ ...tie, items: [appleAt(7, 9)] });
 		expect(next.winnerId).toBe('b');
+	});
+});
+
+describe('the countdown', () => {
+	it('keeps every snake still until it ends', () => {
+		const start = createMatch(['a', 'b'], random, 3);
+		const waiting = advanceTicks(start, 3 * TICKS_PER_SECOND);
+		const firstMove = Math.ceil(TICKS_PER_SECOND / settings.movesPerSecond);
+
+		expect(waiting.snakes.map((s) => s.cells)).toEqual(start.snakes.map((s) => s.cells));
+		expect(advanceTicks(waiting, firstMove).snakes[0].cells).not.toEqual(start.snakes[0].cells);
+	});
+});
+
+describe('leaving', () => {
+	const FORFEIT_TICKS = settings.reconnectSeconds * TICKS_PER_SECOND;
+	const circle = (x: number, y: number) => cells([x, y], [x, y + 1], [x + 1, y + 1], [x + 1, y]);
+	const still = { nextMoveTick: Infinity };
+	const playing = matchOf([
+		snake('a', 'right', circle(5, 5), { ...still, apples: 4 }),
+		snake('b', 'right', circle(15, 15), still),
+		snake('c', 'right', circle(20, 5), still)
+	]);
+
+	it('takes the snake off the board', () => {
+		expect(disconnect(playing, 'a').snakes[0].cells).toEqual([]);
+	});
+
+	it('brings a player back with their apples after the respawn time', () => {
+		const away = advanceTicks(disconnect(playing, 'a'), FORFEIT_TICKS - 1);
+		const back = advanceTicks(reconnect(away, 'a'), RESPAWN_TICKS);
+
+		expect(back.snakes[0]).toMatchObject({ apples: 4, hasForfeited: false });
+		expect(back.snakes[0].cells).toHaveLength(settings.startLength);
+	});
+
+	it('does not respawn a player who crashed and then left', () => {
+		const crashed = advance(
+			matchOf([
+				snake('a', 'up', cells([5, 0], [5, 1], [5, 2]), { nextMoveTick: 1 }),
+				playing.snakes[1]
+			]),
+			random
+		);
+
+		expect(advanceTicks(disconnect(crashed, 'a'), RESPAWN_TICKS).snakes[0].cells).toEqual([]);
+	});
+
+	it('forfeits after the time to come back, for good', () => {
+		const forfeited = advanceTicks(disconnect(playing, 'a'), FORFEIT_TICKS);
+
+		expect(forfeited.snakes[0].hasForfeited).toBe(true);
+		expect(forfeited.winnerId).toBeNull();
+		expect(reconnect(forfeited, 'a')).toEqual(forfeited);
+	});
+
+	it('gives the win to the last player', () => {
+		const away = disconnect(disconnect(playing, 'a'), 'b');
+
+		expect(advanceTicks(away, FORFEIT_TICKS).winnerId).toBe('c');
+	});
+
+	it('waits for the last player when they are away too', () => {
+		const first = advanceTicks(disconnect(disconnect(playing, 'a'), 'b'), 10);
+		const lastIsAway = advanceTicks(disconnect(first, 'c'), FORFEIT_TICKS - 10);
+
+		expect(isOver(lastIsAway)).toBe(false);
+		expect(advance(reconnect(lastIsAway, 'c'), random).winnerId).toBe('c');
+	});
+
+	it('cancels the match when nobody comes back', () => {
+		const empty = ['a', 'b', 'c'].reduce(disconnect, playing);
+		const match = advanceTicks(empty, FORFEIT_TICKS);
+
+		expect(match).toMatchObject({ winnerId: null, isCancelled: true });
+		expect(isOver(match)).toBe(true);
+	});
+
+	it('does not let the apples of a forfeited player block a win', () => {
+		const match = advance(
+			matchOf([
+				snake('a', 'right', [], { apples: settings.applesToWin, hasForfeited: true }),
+				snake('b', 'right', circle(15, 15), { ...still, apples: settings.applesToWin }),
+				snake('c', 'right', circle(20, 5), still)
+			]),
+			random
+		);
+
+		expect(match.winnerId).toBe('b');
+	});
+});
+
+describe('points', () => {
+	it('gives points per apple, per opponent beaten, and none for a forfeit', () => {
+		const match = {
+			...matchOf([
+				snake('a', 'right', [], { apples: 10 }),
+				snake('b', 'right', [], { apples: 6 }),
+				snake('c', 'right', [], { apples: 3, hasForfeited: true })
+			]),
+			winnerId: 'a'
+		};
+		const { pointsPerApple, pointsPerOpponent } = settings;
+
+		expect(match.snakes.map((s) => pointsOf(match, s))).toEqual([
+			10 * pointsPerApple + 2 * pointsPerOpponent,
+			6 * pointsPerApple,
+			0
+		]);
 	});
 });
