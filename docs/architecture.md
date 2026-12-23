@@ -1,7 +1,6 @@
 # Architecture
 
-This is the agreed plan. Steps 1 and 2 of the build order are done, and step 3 works
-locally but is not on Tenkai yet. Update this file when the
+This is the agreed plan. Steps 1 to 4 of the build order are written. Update this file when the
 code differs.
 
 ## Overview
@@ -49,6 +48,10 @@ SvelteKit and the game server run in the same Node process.
 - On connection, the server checks the `Origin` header, then the login cookie. Browsers do not apply
   CORS to WebSockets.
 - Every incoming message is validated before use.
+- `/ws` is a practice match, and `/ws?room=CODE` joins a room.
+- A lost network does not close a WebSocket, so the server pings every 5 seconds and drops connections
+  that do not answer. The browser reconnects by itself, except after the codes in `closeCodes`.
+- Rooms live in the memory of the game server (`src/lib/server/rooms.ts`). A restart loses them.
 
 ## Login
 

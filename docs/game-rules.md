@@ -6,7 +6,12 @@ This file is the source of truth for how the game plays. Words in **bold** are d
 ## Match
 
 - A **match** has 2 to 4 **players**.
-- A player creates a **room** and shares its link. The match starts from that room.
+- A player creates a **room** and shares its link. A room holds 4 players at most.
+- The room's **leader** starts the match, with at least 2 connected players. The leader is the player
+  who has been in the room the longest, so its creator at first.
+- A 3-second countdown runs before the snakes move.
+- A player who arrives during a match watches it and plays the next one.
+- After a match, everyone stays in the room and the leader can start another.
 - Playing requires a Discord login.
 - The first player to eat 10 apples wins, and the match ends.
 - If players reach 10 on the same move, the match continues until one is ahead.
@@ -32,9 +37,12 @@ The numbers on this page are starting values. Tune them by playing: change them 
 
 ## Leaving
 
-- A disconnected player has 15 seconds to come back, and keeps their apples.
+- A disconnected player has 15 seconds to come back, and keeps their apples. Their snake leaves the
+  board, then respawns 2 seconds after they return.
 - After 15 seconds, they **forfeit**.
-- If only one player remains, that player wins.
+- If only one player remains, that player wins, including the points for opponents who forfeited.
+- If everyone leaves, the match is cancelled and nothing is saved.
+- Opening the game in a second tab moves the player there and closes the first one.
 
 ## Points
 
@@ -47,6 +55,10 @@ The numbers on this page are starting values. Tune them by playing: change them 
 Everyone who finishes the match keeps their apple points, including the losers.
 
 Example with 4 players: the winner gets 10 × 10 + 3 × 100 = 400. A loser with 6 apples gets 60.
+
+## Practice
+
+A player can practise alone. It gives no points and is not saved.
 
 ## Scoreboard
 
@@ -78,10 +90,6 @@ Version 1 has one **item**, the apple. The design must also support these **powe
 
 These are not decided. Each has a proposal. Ask the owner before building it.
 
-| Question                                                 | Proposal                                        |
-| -------------------------------------------------------- | ----------------------------------------------- |
-| Who starts the match                                     | The player who created the room                 |
-| The snake of a disconnected player during the 15 seconds | Removed from the board, then respawns on return |
-| Does an opponent who forfeited count as beaten           | Yes                                             |
-| Everyone disconnects                                     | The match is cancelled and nothing is saved     |
-| Duration, frequency and exact effect of each power-up    | Decide at the power-ups step                    |
+| Question                                              | Proposal                     |
+| ----------------------------------------------------- | ---------------------------- |
+| Duration, frequency and exact effect of each power-up | Decide at the power-ups step |

@@ -21,6 +21,10 @@ The player who eats 10 apples first, or the last one remaining.
 The place where players gather through a shared link before a match.
 _Avoid_: Lobby, channel
 
+**Leader**:
+The player who can start a match in a room: the one who has been there the longest.
+_Avoid_: Host, owner, admin
+
 **Match**:
 One game from start to winner, with 2 to 4 players.
 _Avoid_: Game, round, session
