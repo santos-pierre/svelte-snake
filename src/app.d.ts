@@ -1,3 +1,4 @@
+import type { Accounts, Player } from '#lib/server/accounts.ts';
 import type { GameServer } from '#lib/server/game-server.ts';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
@@ -7,7 +8,10 @@ declare global {
 
 	namespace App {
 		// interface Error {}
-		// interface Locals {}
+		interface Locals {
+			accounts: Accounts;
+			player: Player | null;
+		}
 		// interface PageData {}
 		// interface PageState {}
 		// interface Platform {}

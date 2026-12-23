@@ -11,7 +11,10 @@ let gameServer: GameServer;
 let host: string;
 
 beforeEach(async () => {
-	gameServer = createGameServer();
+	gameServer = createGameServer(async (token) => {
+		if (token === 'broken') throw new Error('PocketBase is down');
+		return token === 'valid' ? { id: 'p1', name: 'Kap', avatarUrl: '' } : null;
+	});
 	http = createServer();
 	http.on('upgrade', (request, socket, head) => {
 		if (!gameServer.handleUpgrade(request, socket, head)) socket.destroy();
@@ -26,8 +29,8 @@ afterEach(() => {
 	http.close();
 });
 
-function connect(path = '/ws', origin = `http://${host}`) {
-	return new WebSocket(`ws://${host}${path}`, { origin });
+function connect(path = '/ws', origin = `http://${host}`, cookie = 'other=1; session=valid') {
+	return new WebSocket(`ws://${host}${path}`, { origin, headers: { cookie } });
 }
 
 describe('game server', () => {
@@ -65,6 +68,18 @@ describe('game server', () => {
 		expect(error.message).toContain('403');
 	});
 
+	it.each([
+		['without a login', '', '401'],
+		['with an expired login', 'session=expired', '401'],
+		['when logins cannot be checked', 'session=broken', '503']
+	])('refuses a connection %s', async (_, cookie, status) => {
+		const socket = connect('/ws', undefined, cookie);
+
+		const [error] = await once(socket, 'error');
+
+		expect(error.message).toContain(status);
+	});
+
 	it('leaves other paths alone', async () => {
 		const socket = connect('/other');
 
@@ -82,7 +97,7 @@ describe('game server', () => {
 		const first = await nextMatch();
 		const second = await nextMatch();
 
-		expect(first.snakes).toHaveLength(1);
+		expect(first.snakes.map((s: { playerId: string }) => s.playerId)).toEqual(['p1']);
 		expect(first.items).toHaveLength(settings.applesPerPlayer);
 		expect(second.snakes[0].cells[1]).toEqual(first.snakes[0].cells[0]);
 

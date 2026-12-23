@@ -3,6 +3,9 @@
 	import { settings } from '#lib/game/settings.ts';
 	import Board from '#lib/ui/Board.svelte';
 	import { directionOfKey } from '#lib/ui/keys.ts';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
 
 	let socket: WebSocket | undefined;
 	let connection = $state<'connecting' | 'open' | 'closed'>('connecting');
@@ -53,6 +56,10 @@
 <svelte:window {onkeydown} />
 
 <main>
+	<form method="POST" action="/logout">
+		<span data-testid="player">{data.player.name}</span>
+		<button>Log out</button>
+	</form>
 	<p>Apples: <span data-testid="apples">{snake?.apples ?? 0}</span> / {settings.applesToWin}</p>
 	<Board {match} />
 	<p role="status">{status}</p>
