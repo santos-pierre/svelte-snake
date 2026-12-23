@@ -1,54 +1,44 @@
-# sv
+# Svelte Snake
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+An old-school arcade snake for 2 to 4 friends, played live in the browser. The first player to eat 10
+apples wins.
 
-## Creating a project
+**Status:** the rules and architecture are written, and the game itself is not built yet. See the
+[build order](docs/architecture.md#build-order).
 
-If you're seeing this, you've probably already done this step. Congrats!
+## Built with
 
-```sh
-# create a new project
-npx sv create my-app
+- [SvelteKit](https://svelte.dev/docs/kit) for the pages
+- WebSocket for live matches
+- [PocketBase](https://pocketbase.io/docs/) for accounts and scores, with Discord login
+- GitHub Actions and [Tenkai](https://tenkai.cloud/) for deployment
+
+## Run it locally
+
+You need Node 22 and pnpm 11.
+
+```bash
+pnpm install
+pnpm exec playwright install chromium
+pnpm dev
 ```
 
-To recreate this project with the same configuration:
+The second command downloads the browser used by the component tests.
 
-```sh
-# recreate this project
-pnpm dlx sv@1.12.1 create --template minimal --types ts --add prettier vitest="usages:unit,component" devtools="plugins:rolldown,vite,vitest,oxc" sveltekit-adapter="adapter:node" ai-tools="ide:claude-code+delivery:plugin+optInSkills:svelte-mcp-feedback" --install pnpm svelte-snake
-```
+## Check your changes
 
-## Adding features
+| Command       | What it does              |
+| ------------- | ------------------------- |
+| `pnpm check`  | Checks the types          |
+| `pnpm test`   | Runs every test once      |
+| `pnpm lint`   | Checks the formatting     |
+| `pnpm format` | Fixes the formatting      |
+| `pnpm build`  | Builds the production app |
 
-Add features to your project with `sv add`:
+## Documentation
 
-```sh
-npx sv add
-```
-
-For example, to add Tailwind CSS:
-
-```sh
-npx sv add tailwindcss
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-To create a production version of your app:
-
-```sh
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
+- [Game rules](docs/game-rules.md): how to play, points and power-ups
+- [Architecture](docs/architecture.md): how the parts fit together, and the build order
+- [Glossary](docs/glossary.md): the words used in the project
+- [Decisions](docs/decisions/): the big choices, and why
+- [AGENTS.md](AGENTS.md): rules for coding agents
