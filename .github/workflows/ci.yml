@@ -36,11 +36,53 @@ jobs:
       - uses: pnpm/setup@v3.2.0
       - run: pnpm audit
 
-  deploy:
+  deploy-pocketbase:
     needs: [typecheck, test, lint]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    concurrency: deploy
+    concurrency: deploy-pocketbase
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      # Each deploy stops PocketBase for a moment, so unchanged files are not deployed.
+      - id: pocketbase
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git diff --quiet "$BEFORE" HEAD -- pocketbase; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/login-action@v4.8.0
+        if: steps.pocketbase.outputs.changed == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7.4.0
+        if: steps.pocketbase.outputs.changed == 'true'
+        with:
+          context: pocketbase
+          push: true
+          tags: ghcr.io/santos-pierre/svelte-snake-pocketbase:sha-${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/santos-pierre/svelte-snake
+      - uses: TenkaiCloud/deploy-action@v1.3.1
+        if: steps.pocketbase.outputs.changed == 'true'
+        with:
+          deploy_hook_url: ${{ secrets.TENKAI_POCKETBASE_DEPLOY_HOOK_URL }}
+          deploy_hook_secret: ${{ secrets.TENKAI_POCKETBASE_DEPLOY_HOOK_SECRET }}
+          image_tag: sha-${{ github.sha }}
+
+  deploy-game:
+    needs: deploy-pocketbase
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    concurrency: deploy-game
     permissions:
       contents: read
       packages: write
