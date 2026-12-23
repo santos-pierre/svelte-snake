@@ -3,8 +3,11 @@ import type { AddressInfo } from 'node:net';
 import { once } from 'node:events';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
+import { closeCodes } from '#lib/game/messages.ts';
 import { settings } from '#lib/game/settings.ts';
 import { createGameServer, type GameServer } from './game-server';
+
+const HEARTBEAT_MS = 50;
 
 let http: Server;
 let gameServer: GameServer;
@@ -13,8 +16,8 @@ let host: string;
 beforeEach(async () => {
 	gameServer = createGameServer(async (token) => {
 		if (token === 'broken') throw new Error('PocketBase is down');
-		return token === 'valid' ? { id: 'p1', name: 'Kap', avatarUrl: '' } : null;
-	});
+		return token.startsWith('valid') ? { id: token, name: 'Kap', avatarUrl: '' } : null;
+	}, HEARTBEAT_MS);
 	http = createServer();
 	http.on('upgrade', (request, socket, head) => {
 		if (!gameServer.handleUpgrade(request, socket, head)) socket.destroy();
@@ -29,8 +32,13 @@ afterEach(() => {
 	http.close();
 });
 
-function connect(path = '/ws', origin = `http://${host}`, cookie = 'other=1; session=valid') {
-	return new WebSocket(`ws://${host}${path}`, { origin, headers: { cookie } });
+function connect(
+	path = '/ws',
+	origin = `http://${host}`,
+	cookie = 'other=1; session=valid',
+	options = {}
+) {
+	return new WebSocket(`ws://${host}${path}`, { origin, headers: { cookie }, ...options });
 }
 
 describe('game server', () => {
@@ -97,7 +105,7 @@ describe('game server', () => {
 		const first = await nextMatch();
 		const second = await nextMatch();
 
-		expect(first.snakes.map((s: { playerId: string }) => s.playerId)).toEqual(['p1']);
+		expect(first.snakes.map((s: { playerId: string }) => s.playerId)).toEqual(['valid']);
 		expect(first.items).toHaveLength(settings.applesPerPlayer);
 		expect(second.snakes[0].cells[1]).toEqual(first.snakes[0].cells[0]);
 
@@ -107,6 +115,32 @@ describe('game server', () => {
 		const turned = (await nextMatch()).snakes[0].cells;
 
 		expect(turned[0].x === turned[1].x).toBe(head.y === neck.y);
+	});
+
+	it('lets two players meet in a room', async () => {
+		const code = gameServer.rooms.create({ id: 'valid', name: 'Kap', avatarUrl: '' });
+		const first = connect(`/ws?room=${code}`);
+		await once(first, 'message');
+		const second = connect(`/ws?room=${code}`, undefined, 'session=valid2');
+
+		const { room } = JSON.parse((await once(second, 'message'))[0].toString());
+
+		expect(room.members.map((m: { id: string }) => m.id)).toEqual(['valid', 'valid2']);
+	});
+
+	it('explains when a room does not exist', async () => {
+		const [code, reason] = await once(connect('/ws?room=NOPE'), 'close');
+
+		expect(code).toBe(closeCodes.roomNotFound);
+		expect(reason.toString()).toContain('no longer exists');
+	});
+
+	it('drops a connection that stopped answering', async () => {
+		const socket = connect('/ws', undefined, undefined, { autoPong: false });
+
+		const [code] = await once(socket, 'close');
+
+		expect(code).toBe(1006);
 	});
 
 	it('tells players when the server stops', async () => {

@@ -1,6 +1,9 @@
 import {
 	advance,
 	createMatch,
+	disconnect,
+	isOver,
+	reconnect,
 	steer,
 	TICKS_PER_SECOND,
 	type Direction,
@@ -12,8 +15,13 @@ const MAX_DELAY_MS = 250;
 
 export type MatchRunner = ReturnType<typeof runMatch>;
 
-export function runMatch(playerIds: string[], onTick: (match: Match) => void) {
-	let match = createMatch(playerIds, Math.random);
+export function runMatch(
+	playerIds: string[],
+	onTick: (match: Match) => void,
+	countdownSeconds = 0,
+	onOver = () => {}
+) {
+	let match = createMatch(playerIds, Math.random, countdownSeconds);
 	let nextTickAt = performance.now() + TICK_MS;
 
 	const timer = setInterval(() => {
@@ -21,11 +29,14 @@ export function runMatch(playerIds: string[], onTick: (match: Match) => void) {
 		// After a long freeze, continue from now instead of replaying the lost time.
 		if (now - nextTickAt > MAX_DELAY_MS) nextTickAt = now;
 
-		for (; nextTickAt <= now && !match.winnerId; nextTickAt += TICK_MS) {
+		for (; nextTickAt <= now && !isOver(match); nextTickAt += TICK_MS) {
 			match = advance(match, Math.random);
 			onTick(match);
 		}
-		if (match.winnerId) clearInterval(timer);
+		if (isOver(match)) {
+			clearInterval(timer);
+			onOver();
+		}
 	}, TICK_MS);
 
 	onTick(match);
@@ -34,7 +45,13 @@ export function runMatch(playerIds: string[], onTick: (match: Match) => void) {
 		steer(playerId: string, direction: Direction) {
 			match = steer(match, playerId, direction);
 		},
-		isFinished: () => match.winnerId !== null,
+		disconnect(playerId: string) {
+			match = disconnect(match, playerId);
+		},
+		reconnect(playerId: string) {
+			match = reconnect(match, playerId);
+		},
+		isOver: () => isOver(match),
 		stop: () => clearInterval(timer)
 	};
 }

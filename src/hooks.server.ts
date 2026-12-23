@@ -16,6 +16,7 @@ export const init: ServerInit = () => {
 
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.accounts = accounts;
+	event.locals.gameServer = globalThis.gameServer!;
 	event.locals.player = null;
 
 	const token = sessionCookie.get(event.cookies);

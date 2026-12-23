@@ -10,6 +10,7 @@ declare global {
 		// interface Error {}
 		interface Locals {
 			accounts: Accounts;
+			gameServer: GameServer;
 			player: Player | null;
 		}
 		// interface PageData {}
