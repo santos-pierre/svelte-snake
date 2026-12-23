@@ -3,7 +3,7 @@
 An old-school arcade snake for 2 to 4 friends, played live in the browser. The first player to eat 10
 apples wins.
 
-**Status:** you can play alone at `/play`. Login and multiplayer come next. See the
+**Status:** you can log in with Discord and play alone at `/play`. Multiplayer comes next. See the
 [build order](docs/architecture.md#build-order).
 
 ## Built with
@@ -15,7 +15,7 @@ apples wins.
 
 ## Run it locally
 
-You need Node 22 and pnpm 11.
+You need Node 22, pnpm 11 and Podman.
 
 ```bash
 pnpm install
@@ -26,7 +26,28 @@ pnpm dev
 The second command downloads the browser used by the component tests. On Arch Linux, that browser also
 needs `at-spi2-core`, `libxcomposite`, `libxdamage`, `libxkbcommon` and `alsa-lib`.
 
-To run the production version, use `pnpm build`, then `node server.js`.
+PocketBase runs in a second terminal:
+
+```bash
+pnpm pocketbase
+```
+
+### Set up Discord login once
+
+1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications)
+   with the redirect `http://localhost:5173/login/callback`.
+2. The first time PocketBase starts, it prints a link to create your admin account. In that
+   link, replace `0.0.0.0:8080` with `localhost:8090`.
+3. In the dashboard, open the `players` collection settings, then Options > OAuth2. Add Discord with your
+   Client ID and Client Secret.
+4. Open <http://localhost:5173/login>.
+
+### Run the production version
+
+```bash
+pnpm build
+ORIGIN=http://localhost:3000 node server.js
+```
 
 ## Check your changes
 

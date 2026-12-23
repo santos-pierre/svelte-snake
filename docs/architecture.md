@@ -1,6 +1,7 @@
 # Architecture
 
-This is the agreed plan. Steps 1 and 2 of the build order are written so far. Update this file when the
+This is the agreed plan. Steps 1 and 2 of the build order are done, and step 3 works
+locally but is not on Tenkai yet. Update this file when the
 code differs.
 
 ## Overview
@@ -56,6 +57,10 @@ SvelteKit and the game server run in the same Node process.
 3. SvelteKit exchanges that code with PocketBase (`auth-with-oauth2`).
 4. SvelteKit stores the PocketBase token in a secure, `HttpOnly` cookie.
 
+`src/hooks.server.ts` checks the cookie on each request and fills `locals.player`. The game server
+checks it when a WebSocket opens. A refused token logs the player out, but a PocketBase that does not
+answer keeps the cookie.
+
 PocketBase calls this the manual code exchange. To check a token, call `auth-refresh`: PocketBase has
 no separate endpoint for it.
 
@@ -64,13 +69,19 @@ no separate endpoint for it.
 - PocketBase stores players, matches and results. Only the server can write matches and results.
 - Every database change is a file in `pocketbase/pb_migrations/`. PocketBase applies new ones when it
   starts, and creates them when you change a collection in the local dashboard.
+- The Discord Client ID and Secret are typed into the PocketBase dashboard. They stay in its database:
+  PocketBase leaves them out of migration files (checked with 0.43.3).
 - PocketBase stops briefly during its own deploys and Tenkai's daily backup. Saving a result must
   retry until it succeeds.
 
 ## Local setup
 
-PocketBase runs in Podman from the same Dockerfile as production, pinned to 0.43.3. Its data is in
-`/pb/pb_data`.
+`pnpm pocketbase` runs PocketBase in Podman from the same Dockerfile as production, pinned to 0.43.3.
+Its data is in the Podman volume `svelte-snake-pocketbase`. The game finds it at `POCKETBASE_URL`,
+which defaults to `http://127.0.0.1:8090`.
+
+To run the production build locally, set `ORIGIN=http://localhost:3000`. Without it, SvelteKit assumes
+HTTPS and refuses the login form.
 
 ## CI and deployment
 
