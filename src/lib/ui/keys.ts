@@ -15,3 +15,12 @@ const keys: Record<string, Direction> = {
 export function directionOfKey(code: string): Direction | undefined {
 	return keys[code];
 }
+
+/** The direction to steer to, or nothing when the key is not for the game. */
+export function readDirection(event: KeyboardEvent): Direction | undefined {
+	if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+	const direction = directionOfKey(event.code);
+	if (direction) event.preventDefault();
+	return event.repeat ? undefined : direction;
+}

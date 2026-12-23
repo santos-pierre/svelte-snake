@@ -1,10 +1,9 @@
 <script lang="ts">
 	import type { MatchView } from '#lib/game/messages.ts';
 	import { settings } from '#lib/game/settings.ts';
+	import { snakeColors } from './colors.ts';
 
 	let { match }: { match: MatchView | null } = $props();
-
-	const colors = ['#33ff66', '#ffcc33', '#33ccff', '#ff66cc'];
 </script>
 
 <svg viewBox="0 0 {settings.boardSize} {settings.boardSize}" role="img" aria-label="Board">
@@ -19,7 +18,7 @@
 					y={cell.y + 0.05}
 					width="0.9"
 					height="0.9"
-					fill={colors[player]}
+					fill={snakeColors[player]}
 					opacity={i === 0 ? 1 : 0.7}
 				/>
 			{/each}

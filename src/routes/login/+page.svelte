@@ -15,7 +15,7 @@
 	{:else if data.failed}
 		<p role="alert">The login did not finish. Try again.</p>
 	{/if}
-	<form method="POST" action="/login">
+	<form method="POST">
 		<button>Log in with Discord</button>
 	</form>
 </main>

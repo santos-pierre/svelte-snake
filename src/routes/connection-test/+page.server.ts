@@ -1,6 +1,4 @@
-import { redirect } from '@sveltejs/kit';
+import { requirePlayer } from '#lib/server/require-player.ts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals }) => {
-	if (!locals.player) redirect(303, '/login');
-};
+export const load: PageServerLoad = (event) => void requirePlayer(event);
