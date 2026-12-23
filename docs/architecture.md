@@ -1,0 +1,104 @@
+# Architecture
+
+Nothing here is built yet. This is the agreed plan. Update it when the code differs.
+
+## Overview
+
+```text
+Browser ── HTTP + WebSocket ──> Game app (SvelteKit + game server) ── HTTP ──> PocketBase
+```
+
+| Part        | Responsible for                                        |
+| ----------- | ------------------------------------------------------ |
+| Browser     | Drawing the board, sending directions and room actions |
+| SvelteKit   | Pages, Discord login, scoreboard                       |
+| Game server | Rooms, live matches, WebSocket connections             |
+| Game rules  | Moves, crashes, items, points                          |
+| PocketBase  | Accounts, matches, results                             |
+
+SvelteKit and the game server run in the same Node process.
+
+## Where code goes
+
+| Path              | Content                                                    |
+| ----------------- | ---------------------------------------------------------- |
+| `src/lib/game/`   | Game rules and message types. Shared with the browser.     |
+| `src/lib/server/` | Game server and PocketBase access. Never sent to browsers. |
+| `src/routes/`     | Pages and login endpoints                                  |
+| `pocketbase/`     | Dockerfile and `pb_migrations/`                            |
+
+## Game rules
+
+- One function takes the current match state, the players' directions and a source of randomness,
+  then returns the next state.
+- Each snake has its own speed from the start. Speed boost and "slow the others" depend on it.
+- An item definition says who it affects, for how long, and what it changes. Crash checks and speed
+  read the active effects of a snake.
+
+## WebSocket
+
+- SvelteKit has no built-in WebSocket support. The Node adapter exports its HTTP server as `server`,
+  and the plan is to attach the WebSocket server to it. Development with Vite needs its own hook.
+- On connection, the server checks the `Origin` header, then the login cookie. Browsers do not apply
+  CORS to WebSockets.
+- Every incoming message is validated before use.
+
+## Login
+
+1. The browser asks SvelteKit to log in with Discord.
+2. Discord sends the browser back to a SvelteKit page with a code.
+3. SvelteKit exchanges that code with PocketBase (`auth-with-oauth2`).
+4. SvelteKit stores the PocketBase token in a secure, `HttpOnly` cookie.
+
+PocketBase calls this the manual code exchange. To check a token, call `auth-refresh`: PocketBase has
+no separate endpoint for it.
+
+## Data
+
+- PocketBase stores players, matches and results. Only the server can write matches and results.
+- Every database change is a file in `pocketbase/pb_migrations/`. PocketBase applies new ones when it
+  starts, and creates them when you change a collection in the local dashboard.
+- PocketBase stops briefly during its own deploys and Tenkai's daily backup. Saving a result must
+  retry until it succeeds.
+
+## Local setup
+
+PocketBase runs in Podman from the same Dockerfile as production, pinned to 0.43.3. Its data is in
+`/pb/pb_data`.
+
+## CI and deployment
+
+GitHub Actions, in two stages:
+
+1. **Test**, on every push and every branch. Separate jobs for type check, tests, lint and audit. The
+   audit only warns.
+2. **Deploy**, on `main` only, after type check, tests and lint pass. Build the images, push them to
+   GHCR, then call `TenkaiCloud/deploy-action`, which waits for the result and fails if it fails.
+
+| Tenkai app | Notes                                                                                        |
+| ---------- | -------------------------------------------------------------------------------------------- |
+| Game       | One instance only. A deploy ends the matches in progress.                                    |
+| PocketBase | Keeps `/pb/pb_data`. Deployed only when `pocketbase/` changes, because each deploy stops it. |
+
+Images are built for x86-64, the server's architecture. Secrets live in GitHub Actions secrets and
+Tenkai variables.
+
+## Build order
+
+Finish each step, deployed on Tenkai, before the next one.
+
+| Step | Content                  | Done when                                                         |
+| ---: | ------------------------ | ----------------------------------------------------------------- |
+|    1 | WebSocket test on Tenkai | A deployed page exchanges messages and stays connected 10 minutes |
+|    2 | Discord login            | A player logs in, reloads, and is still logged in                 |
+|    3 | Game rules and solo play | One snake follows every board and crash rule                      |
+|    4 | Rooms and multiplayer    | Four browsers finish a match from a shared link                   |
+|    5 | Results and scoreboard   | A finished match changes the public scoreboard                    |
+|    6 | Arcade style             | Every page follows the style in the game rules                    |
+|    7 | Power-ups                | All four work without special cases in the game loop              |
+
+## To check during step 1
+
+- Tenkai's documentation suggests WebSocket support but does not state it, or give a timeout.
+- Tenkai's documentation does not give the private address one app uses to call another.
+- PocketBase's dashboard needs protected access. Decide how once the private address is known.
