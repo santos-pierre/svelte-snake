@@ -1,6 +1,6 @@
 # Architecture
 
-This is the agreed plan. Only step 1 of the build order is written so far. Update this file when the
+This is the agreed plan. Steps 1 and 2 of the build order are written so far. Update this file when the
 code differs.
 
 ## Overview
@@ -24,6 +24,7 @@ SvelteKit and the game server run in the same Node process.
 | Path              | Content                                                    |
 | ----------------- | ---------------------------------------------------------- |
 | `src/lib/game/`   | Game rules and message types. Shared with the browser.     |
+| `src/lib/ui/`     | Components and keyboard keys.                              |
 | `src/lib/server/` | Game server and PocketBase access. Never sent to browsers. |
 | `src/routes/`     | Pages and login endpoints                                  |
 | `pocketbase/`     | Dockerfile and `pb_migrations/`                            |
@@ -32,6 +33,8 @@ SvelteKit and the game server run in the same Node process.
 
 - One function takes the current match state, the players' directions and a source of randomness,
   then returns the next state.
+- Time is counted in ticks, 40 per second. A normal snake moves every 5 ticks, which leaves room for
+  faster and slower snakes.
 - Each snake has its own speed from the start. Speed boost and "slow the others" depend on it.
 - An item definition says who it affects, for how long, and what it changes. Crash checks and speed
   read the active effects of a snake.
@@ -93,8 +96,8 @@ Finish each step, deployed on Tenkai, before the next one.
 | Step | Content                  | Done when                                                         |
 | ---: | ------------------------ | ----------------------------------------------------------------- |
 |    1 | WebSocket test on Tenkai | A deployed page exchanges messages and stays connected 10 minutes |
-|    2 | Discord login            | A player logs in, reloads, and is still logged in                 |
-|    3 | Game rules and solo play | One snake follows every board and crash rule                      |
+|    2 | Game rules and solo play | One snake follows every board and crash rule                      |
+|    3 | Discord login            | A player logs in, reloads, and is still logged in                 |
 |    4 | Rooms and multiplayer    | Four browsers finish a match from a shared link                   |
 |    5 | Results and scoreboard   | A finished match changes the public scoreboard                    |
 |    6 | Arcade style             | Every page follows the style in the game rules                    |

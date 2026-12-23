@@ -3,7 +3,7 @@
 An old-school arcade snake for 2 to 4 friends, played live in the browser. The first player to eat 10
 apples wins.
 
-**Status:** the WebSocket connection is being tested on Tenkai, and the game itself is not built yet. See the
+**Status:** you can play alone at `/play`. Login and multiplayer come next. See the
 [build order](docs/architecture.md#build-order).
 
 ## Built with

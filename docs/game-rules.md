@@ -9,21 +9,26 @@ This file is the source of truth for how the game plays. Words in **bold** are d
 - A player creates a **room** and shares its link. The match starts from that room.
 - Playing requires a Discord login.
 - The first player to eat 10 apples wins, and the match ends.
+- If players reach 10 on the same move, the match continues until one is ahead.
 
 ## Board
 
 - Everyone shares one **board** of 32 × 32 cells.
+- Snakes start with 3 cells and grow by one cell per apple.
 - Snakes make 8 moves per second. This speed stays constant.
+- Steering straight back into your own neck is ignored.
 - There are as many apples on the board as players. Any player can eat any apple.
 - An eaten apple is replaced at once on a random free cell.
 
-Board size and speed are starting values. Tune them by playing.
+The numbers on this page are starting values. Tune them by playing: change them in
+`src/lib/game/settings.ts`, then here.
 
 ## Crash
 
 - A snake **crashes** when its head hits a wall, its own body or another snake.
 - When two heads meet, both snakes crash.
-- A crashed snake **respawns** small after 2 seconds. The player keeps their apple count.
+- A crashed snake **respawns** with 3 cells after 2 seconds, in a random free area away from other
+  heads. The player keeps their apple count.
 
 ## Leaving
 
@@ -75,12 +80,8 @@ These are not decided. Each has a proposal. Ask the owner before building it.
 
 | Question                                                 | Proposal                                        |
 | -------------------------------------------------------- | ----------------------------------------------- |
-| Two players eat their 10th apple on the same move        | Keep playing until one is ahead                 |
 | Who starts the match                                     | The player who created the room                 |
-| Snake length at the start and after a respawn            | 3 cells                                         |
-| Where a snake respawns                                   | A random free area, away from other heads       |
 | The snake of a disconnected player during the 15 seconds | Removed from the board, then respawns on return |
 | Does an opponent who forfeited count as beaten           | Yes                                             |
 | Everyone disconnects                                     | The match is cancelled and nothing is saved     |
-| A player steers straight back into their own neck        | The input is ignored                            |
 | Duration, frequency and exact effect of each power-up    | Decide at the power-ups step                    |
