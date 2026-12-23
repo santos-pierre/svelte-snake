@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { once } from 'node:events';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
+import { settings } from '#lib/game/settings.ts';
 import { createGameServer, type GameServer } from './game-server';
 
 let http: Server;
@@ -40,18 +41,21 @@ describe('game server', () => {
 		expect(JSON.parse(data.toString())).toEqual({ type: 'pong', sentAt: 42 });
 	});
 
-	it.each(['not json', '{"type":"unknown"}', '{"type":"ping","sentAt":"42"}', 'null'])(
-		'closes the connection on the invalid message %s',
-		async (message) => {
-			const socket = connect();
-			await once(socket, 'open');
+	it.each([
+		'not json',
+		'{"type":"unknown"}',
+		'{"type":"ping","sentAt":"42"}',
+		'null',
+		'{"type":"steer","direction":"north"}'
+	])('closes the connection on the invalid message %s', async (message) => {
+		const socket = connect();
+		await once(socket, 'open');
 
-			socket.send(message);
-			const [code] = await once(socket, 'close');
+		socket.send(message);
+		const [code] = await once(socket, 'close');
 
-			expect(code).toBe(1008);
-		}
-	);
+		expect(code).toBe(1008);
+	});
 
 	it('refuses a connection from another site', async () => {
 		const socket = connect('/ws', 'https://other.example');
@@ -67,6 +71,27 @@ describe('game server', () => {
 		const [error] = await once(socket, 'error');
 
 		expect(error.message).toContain('socket hang up');
+	});
+
+	it('runs a solo match that the player can steer', async () => {
+		const socket = connect();
+		await once(socket, 'open');
+		const nextMatch = async () => JSON.parse((await once(socket, 'message'))[0].toString()).match;
+
+		socket.send(JSON.stringify({ type: 'start' }));
+		const first = await nextMatch();
+		const second = await nextMatch();
+
+		expect(first.snakes).toHaveLength(1);
+		expect(first.items).toHaveLength(settings.applesPerPlayer);
+		expect(second.snakes[0].cells[1]).toEqual(first.snakes[0].cells[0]);
+
+		const [head, neck] = second.snakes[0].cells;
+		const turn = head.x === neck.x ? (head.x > 0 ? 'left' : 'right') : head.y > 0 ? 'up' : 'down';
+		socket.send(JSON.stringify({ type: 'steer', direction: turn }));
+		const turned = (await nextMatch()).snakes[0].cells;
+
+		expect(turned[0].x === turned[1].x).toBe(head.y === neck.y);
 	});
 
 	it('tells players when the server stops', async () => {

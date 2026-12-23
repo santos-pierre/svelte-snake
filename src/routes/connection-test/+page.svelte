@@ -30,6 +30,7 @@
 
 		socket.onmessage = (event) => {
 			const message: ServerMessage = JSON.parse(event.data);
+			if (message.type !== 'pong') return;
 			pongs += 1;
 			delayMs = Math.round(performance.now() - message.sentAt);
 		};
