@@ -1,0 +1,9 @@
+.git
+.github
+.claude
+.vscode
+.svelte-kit
+.env*
+build
+docs
+node_modules
