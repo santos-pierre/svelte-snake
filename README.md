@@ -3,7 +3,7 @@
 An old-school arcade snake for 2 to 4 friends, played live in the browser. The first player to eat 10
 apples wins.
 
-**Status:** the rules and architecture are written, and the game itself is not built yet. See the
+**Status:** the WebSocket connection is being tested on Tenkai, and the game itself is not built yet. See the
 [build order](docs/architecture.md#build-order).
 
 ## Built with
@@ -23,7 +23,10 @@ pnpm exec playwright install chromium
 pnpm dev
 ```
 
-The second command downloads the browser used by the component tests.
+The second command downloads the browser used by the component tests. On Arch Linux, that browser also
+needs `at-spi2-core`, `libxcomposite`, `libxdamage`, `libxkbcommon` and `alsa-lib`.
+
+To run the production version, use `pnpm build`, then `node server.js`.
 
 ## Check your changes
 

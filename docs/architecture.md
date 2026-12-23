@@ -1,6 +1,7 @@
 # Architecture
 
-Nothing here is built yet. This is the agreed plan. Update it when the code differs.
+This is the agreed plan. Only step 1 of the build order is written so far. Update this file when the
+code differs.
 
 ## Overview
 
@@ -37,8 +38,10 @@ SvelteKit and the game server run in the same Node process.
 
 ## WebSocket
 
-- SvelteKit has no built-in WebSocket support. The Node adapter exports its HTTP server as `server`,
-  and the plan is to attach the WebSocket server to it. Development with Vite needs its own hook.
+- SvelteKit has no built-in WebSocket support, so `src/hooks.server.ts` creates the game server and
+  puts it on `globalThis`. Whoever owns the HTTP server passes `/ws` connections to it: `server.js`
+  in production, a small plugin in `vite.config.ts` in development.
+- Production starts with `node server.js`. `pnpm preview` and `node build` have no WebSocket.
 - On connection, the server checks the `Origin` header, then the login cookie. Browsers do not apply
   CORS to WebSockets.
 - Every incoming message is validated before use.
