@@ -28,7 +28,7 @@ SvelteKit and the game server run in the same Node process.
 | `src/lib/ui/`     | Components and keyboard keys.                              |
 | `src/lib/server/` | Game server and PocketBase access. Never sent to browsers. |
 | `src/routes/`     | Pages and login endpoints                                  |
-| `pocketbase/`     | Dockerfile and `pb_migrations/`                            |
+| `pocketbase/`     | Dockerfile, `pb_migrations/` and `pb_hooks/`               |
 
 ## Game rules
 
@@ -69,8 +69,9 @@ no separate endpoint for it.
 - PocketBase stores players, matches and results. Only the server can write matches and results.
 - Every database change is a file in `pocketbase/pb_migrations/`. PocketBase applies new ones when it
   starts, and creates them when you change a collection in the local dashboard.
-- The Discord Client ID and Secret are typed into the PocketBase dashboard. They stay in its database:
-  PocketBase leaves them out of migration files (checked with 0.43.3).
+- On your PC, the Discord Client ID and Secret are typed into the PocketBase dashboard. They stay in its
+  database: PocketBase leaves them out of migration files (checked with 0.43.3). On Tenkai,
+  `pocketbase/pb_hooks/` reads them from `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` at startup.
 - PocketBase stops briefly during its own deploys and Tenkai's daily backup. Saving a result must
   retry until it succeeds.
 
@@ -92,10 +93,10 @@ GitHub Actions, in two stages:
 2. **Deploy**, on `main` only, after type check, tests and lint pass. Build the images, push them to
    GHCR, then call `TenkaiCloud/deploy-action`, which waits for the result and fails if it fails.
 
-| Tenkai app | Notes                                                                                        |
-| ---------- | -------------------------------------------------------------------------------------------- |
-| Game       | One instance only. A deploy ends the matches in progress.                                    |
-| PocketBase | Keeps `/pb/pb_data`. Deployed only when `pocketbase/` changes, because each deploy stops it. |
+| Tenkai app | Notes                                                                                                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Game       | Web application, one instance only. A deploy ends the matches in progress. Needs `POCKETBASE_URL`.                                                                                                           |
+| PocketBase | Worker without a public address, reached by the game at its internal address on port 8080. Keeps `/pb/pb_data`. Deployed before the game, and only when `pocketbase/` changes, because each deploy stops it. |
 
 Images are built for x86-64, the server's architecture. Secrets live in GitHub Actions secrets and
 Tenkai variables.
@@ -113,9 +114,3 @@ Finish each step, deployed on Tenkai, before the next one.
 |    5 | Results and scoreboard   | A finished match changes the public scoreboard                    |
 |    6 | Arcade style             | Every page follows the style in the game rules                    |
 |    7 | Power-ups                | All four work without special cases in the game loop              |
-
-## To check during step 1
-
-- Tenkai's documentation suggests WebSocket support but does not state it, or give a timeout.
-- Tenkai's documentation does not give the private address one app uses to call another.
-- PocketBase's dashboard needs protected access. Decide how once the private address is known.
