@@ -18,9 +18,10 @@
 		"format": "prettier --write .",
 		"test:unit": "vitest",
 		"test": "pnpm run test:unit --run",
-		"pocketbase": "podman build --tag localhost/svelte-snake-pocketbase pocketbase && podman run --rm --name svelte-snake-pocketbase --publish 127.0.0.1:8090:8080 --volume svelte-snake-pocketbase:/pb/pb_data --volume ./pocketbase/pb_migrations:/pb/pb_migrations localhost/svelte-snake-pocketbase"
+		"pocketbase": "podman build --tag localhost/svelte-snake-pocketbase pocketbase && podman run --rm --name svelte-snake-pocketbase --publish 127.0.0.1:8090:8080 --env GAME_SECRET=local-only --volume svelte-snake-pocketbase:/pb/pb_data --volume ./pocketbase/pb_migrations:/pb/pb_migrations localhost/svelte-snake-pocketbase"
 	},
 	"devDependencies": {
+		"@fontsource-variable/jetbrains-mono": "^5.3.1",
 		"@sveltejs/adapter-node": "^6.0.2",
 		"@sveltejs/kit": "^3.3.0",
 		"@sveltejs/vite-devtools-svelte": "^0.11.0",

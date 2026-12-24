@@ -28,6 +28,7 @@ export default defineConfig({
 		}),
 		gameServerInDevelopment
 	],
+	css: { transformer: 'lightningcss' },
 	test: {
 		expect: { requireAssertions: true },
 		projects: [
