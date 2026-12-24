@@ -14,10 +14,14 @@ let gameServer: GameServer;
 let host: string;
 
 beforeEach(async () => {
-	gameServer = createGameServer(async (token) => {
-		if (token === 'broken') throw new Error('PocketBase is down');
-		return token.startsWith('valid') ? { id: token, name: 'Kap', avatarUrl: '' } : null;
-	}, HEARTBEAT_MS);
+	gameServer = createGameServer({
+		authenticate: async (token) => {
+			if (token === 'broken') throw new Error('PocketBase is down');
+			return token.startsWith('valid') ? { id: token, name: 'Kap', avatarUrl: '' } : null;
+		},
+		saveMatch: () => {},
+		heartbeatMs: HEARTBEAT_MS
+	});
 	http = createServer();
 	http.on('upgrade', (request, socket, head) => {
 		if (!gameServer.handleUpgrade(request, socket, head)) socket.destroy();

@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import type { Direction, Match } from '#lib/game/match.ts';
+import { resultsOf, type Direction, type Match, type Result } from '#lib/game/match.ts';
 import { closeCodes, viewOf, type RoomView, type ServerMessage } from '#lib/game/messages.ts';
 import { settings } from '#lib/game/settings.ts';
 import type { Player } from './accounts';
@@ -18,7 +18,7 @@ export type Room = ReturnType<typeof createRoom>;
 
 type Member = { player: Player; connection: Connection | null; removal?: NodeJS.Timeout };
 
-export function createRooms() {
+export function createRooms(saveMatch: (results: Result[]) => void) {
 	const rooms = new Map<string, Room>();
 
 	return {
@@ -28,7 +28,7 @@ export function createRooms() {
 			while (rooms.has(code)) code = randomCode();
 			rooms.set(
 				code,
-				createRoom(code, creator, () => rooms.delete(code))
+				createRoom(code, creator, saveMatch, () => rooms.delete(code))
 			);
 			return code;
 		},
@@ -40,7 +40,12 @@ export function createRooms() {
 	};
 }
 
-function createRoom(code: string, creator: Player, onEmpty: () => void) {
+function createRoom(
+	code: string,
+	creator: Player,
+	saveMatch: (results: Result[]) => void,
+	onEmpty: () => void
+) {
 	/** In order of arrival: the first one leads. */
 	const members: Member[] = [];
 	let runner: MatchRunner | undefined;
@@ -122,7 +127,11 @@ function createRoom(code: string, creator: Player, onEmpty: () => void) {
 				lastMatch = text;
 				broadcast(text);
 			};
-			runner = runMatch([...names.keys()], onTick, settings.countdownSeconds, broadcastRoom);
+			const onOver = (match: Match) => {
+				if (!match.isCancelled) saveMatch(resultsOf(match));
+				broadcastRoom();
+			};
+			runner = runMatch([...names.keys()], onTick, settings.countdownSeconds, onOver);
 			broadcastRoom();
 		},
 

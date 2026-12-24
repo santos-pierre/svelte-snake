@@ -37,6 +37,14 @@ export type Match = {
 	isCancelled: boolean;
 };
 
+export type Result = {
+	playerId: string;
+	apples: number;
+	points: number;
+	hasWon: boolean;
+	hasForfeited: boolean;
+};
+
 const steps: Record<Direction, Cell> = {
 	up: { x: 0, y: -1 },
 	down: { x: 0, y: 1 },
@@ -117,6 +125,16 @@ export function pointsOf(match: Match, snake: Snake): number {
 
 	const opponents = match.winnerId === snake.playerId ? match.snakes.length - 1 : 0;
 	return snake.apples * settings.pointsPerApple + opponents * settings.pointsPerOpponent;
+}
+
+export function resultsOf(match: Match): Result[] {
+	return match.snakes.map((snake) => ({
+		playerId: snake.playerId,
+		apples: snake.apples,
+		points: pointsOf(match, snake),
+		hasWon: match.winnerId === snake.playerId,
+		hasForfeited: snake.hasForfeited
+	}));
 }
 
 export function advance(match: Match, random: Random): Match {

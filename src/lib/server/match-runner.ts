@@ -19,7 +19,7 @@ export function runMatch(
 	playerIds: string[],
 	onTick: (match: Match) => void,
 	countdownSeconds = 0,
-	onOver = () => {}
+	onOver: (match: Match) => void = () => {}
 ) {
 	let match = createMatch(playerIds, Math.random, countdownSeconds);
 	let nextTickAt = performance.now() + TICK_MS;
@@ -35,7 +35,7 @@ export function runMatch(
 		}
 		if (isOver(match)) {
 			clearInterval(timer);
-			onOver();
+			onOver(match);
 		}
 	}, TICK_MS);
 

@@ -1,7 +1,7 @@
 import { STATUS_CODES, type IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
-import type { Direction } from '#lib/game/match.ts';
+import type { Direction, Result } from '#lib/game/match.ts';
 import { closeCodes, parseClientMessage, viewOf, type ServerMessage } from '#lib/game/messages.ts';
 import type { Player } from './accounts';
 import { runMatch, type MatchRunner } from './match-runner';
@@ -23,11 +23,14 @@ type Seat = {
 	leave: () => void;
 };
 
-export function createGameServer(
-	authenticate: (token: string) => Promise<Player | null>,
-	heartbeatMs = HEARTBEAT_MS
-) {
-	const rooms = createRooms();
+type Options = {
+	authenticate: (token: string) => Promise<Player | null>;
+	saveMatch: (results: Result[]) => void;
+	heartbeatMs?: number;
+};
+
+export function createGameServer({ authenticate, saveMatch, heartbeatMs = HEARTBEAT_MS }: Options) {
+	const rooms = createRooms(saveMatch);
 	const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
 
 	sockets.on('connection', (socket: WebSocket, player: Player, roomCode: string | null) => {

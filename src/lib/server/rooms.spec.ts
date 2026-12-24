@@ -16,6 +16,7 @@ function connection() {
 	};
 }
 
+const saveMatch = vi.fn();
 let rooms: ReturnType<typeof createRooms>;
 let code: string;
 let room: Room;
@@ -28,7 +29,8 @@ function join(id: string) {
 
 beforeEach(() => {
 	vi.useFakeTimers();
-	rooms = createRooms();
+	saveMatch.mockClear();
+	rooms = createRooms(saveMatch);
 	code = rooms.create(player('a'));
 	room = rooms.get(code)!;
 });
@@ -151,5 +153,38 @@ describe('a match in a room', () => {
 
 		expect(a.match()?.winnerId).toBeNull();
 		expect(a.match()?.snakes[1].state).not.toBe('forfeited');
+	});
+
+	it('saves the results once, when somebody wins', () => {
+		join('a');
+		const b = join('b');
+		room.start('a');
+		room.leave('b', b);
+		expect(saveMatch).not.toHaveBeenCalled();
+
+		vi.advanceTimersByTime(RECONNECT_MS + 1000);
+
+		expect(saveMatch).toHaveBeenCalledExactlyOnceWith([
+			{
+				playerId: 'a',
+				apples: expect.any(Number),
+				points: expect.any(Number),
+				hasWon: true,
+				hasForfeited: false
+			},
+			{ playerId: 'b', apples: 0, points: 0, hasWon: false, hasForfeited: true }
+		]);
+	});
+
+	it('does not save a match that everyone left', () => {
+		const a = join('a');
+		const b = join('b');
+		room.start('a');
+		room.leave('a', a);
+		room.leave('b', b);
+
+		vi.advanceTimersByTime(RECONNECT_MS + 1000);
+
+		expect(saveMatch).not.toHaveBeenCalled();
 	});
 });
