@@ -3,8 +3,8 @@
 An old-school arcade snake for 2 to 4 friends, played live in the browser. The first player to eat 10
 apples wins.
 
-**Status:** you can log in with Discord, play in a room with friends or practise alone. The scoreboard comes
-next. See the
+**Status:** you can log in with Discord, play in a room with friends, practise alone and see the public
+scoreboard. Power-ups come next. See the
 [build order](docs/architecture.md#build-order).
 
 ## Built with

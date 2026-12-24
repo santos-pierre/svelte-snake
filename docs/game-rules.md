@@ -63,7 +63,7 @@ A player can practise alone. It gives no points and is not saved.
 ## Scoreboard
 
 One public, all-time ranking by total points, with wins and matches played. Every match is saved, so
-other rankings can be added later.
+other rankings can be added later. The page shows the 100 best players.
 
 ## Controls
 
@@ -82,9 +82,13 @@ Version 1 has one **item**, the apple. The design must also support these **powe
 
 ## Style
 
-- Old-school arcade: black background, green interface, light scanlines.
-- Monospaced pixel font everywhere.
-- One colour per snake, easy to tell apart.
+- The window is an arcade cabinet: the screen shows the game. Under it, the control panel has a
+  joystick that follows the player's keys, and six round buttons, lit when they do something. The machine is
+  the same on every page: only the screen changes. Behind it is a purple arcade room.
+- The screen is curved glass, with light reflections and scanlines that never hide a snake.
+- Text is in JetBrains Mono. Pixel letters are only for the title, the countdown and the points.
+- One colour per snake, easy to tell apart, everywhere the player appears.
+- Eating an apple shows its points above the snake, in the snake's colour.
 
 ## Open details
 

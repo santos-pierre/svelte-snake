@@ -1,6 +1,6 @@
 # Architecture
 
-This is the agreed plan. Steps 1 to 4 of the build order are written. Update this file when the
+This is the agreed plan. Steps 1 to 6 of the build order are written. Update this file when the
 code differs.
 
 ## Overview
@@ -53,6 +53,16 @@ SvelteKit and the game server run in the same Node process.
   that do not answer. The browser reconnects by itself, except after the codes in `closeCodes`.
 - Rooms live in the memory of the game server (`src/lib/server/rooms.ts`). A restart loses them.
 
+## Interface
+
+- `Cabinet.svelte` is the frame of every page. Its `actions` are the round buttons on the control panel, six
+  at most. The buttons without an action stay dark. Sizes are in `rem`, and the root font size follows the window
+  (`global.css`), so the whole machine grows and shrinks as one.
+- `LiveMatch` compares each match message with the one before to find what just happened: an apple eaten, a
+  crash, the start. The server sends no message for these.
+- The images in `src/lib/assets/pixel/` are SVG files. A new item needs one line in `item-sprites.ts`.
+- Vite compiles the CSS with Lightning CSS (`css.transformer`), an option Vite still calls experimental.
+
 ## Login
 
 1. The browser asks SvelteKit to log in with Discord.
@@ -70,13 +80,17 @@ no separate endpoint for it.
 ## Data
 
 - PocketBase stores players, matches and results. Only the server can write matches and results.
+- The game saves a match with one request to `/api/matches`, a route in `pocketbase/pb_hooks/matches.pb.js`.
+  It saves everything or nothing, and ignores a match it already has. The request carries `GAME_SECRET`,
+  so the game needs no admin account. Without that variable, PocketBase refuses every match.
+- `scoreboard` is a view collection: PocketBase adds up the results at each read.
 - Every database change is a file in `pocketbase/pb_migrations/`. PocketBase applies new ones when it
   starts, and creates them when you change a collection in the local dashboard.
 - On your PC, the Discord Client ID and Secret are typed into the PocketBase dashboard. They stay in its
   database: PocketBase leaves them out of migration files (checked with 0.43.3). On Tenkai,
   `pocketbase/pb_hooks/` reads them from `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` at startup.
-- PocketBase stops briefly during its own deploys and Tenkai's daily backup. Saving a result must
-  retry until it succeeds.
+- PocketBase stops briefly during its own deploys and Tenkai's daily backup, so the game tries again until
+  a match is saved. A match still waiting is lost if the game restarts too.
 
 ## Local setup
 
@@ -96,10 +110,10 @@ GitHub Actions, in two stages:
 2. **Deploy**, on `main` only, after type check, tests and lint pass. Build the images, push them to
    GHCR, then call `TenkaiCloud/deploy-action`, which waits for the result and fails if it fails.
 
-| Tenkai app | Notes                                                                                                                                                                                                        |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Game       | Web application, one instance only. A deploy ends the matches in progress. Needs `POCKETBASE_URL`.                                                                                                           |
-| PocketBase | Worker without a public address, reached by the game at its internal address on port 8080. Keeps `/pb/pb_data`. Deployed before the game, and only when `pocketbase/` changes, because each deploy stops it. |
+| Tenkai app | Notes                                                                                                                                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Game       | Web application, one instance only. A deploy ends the matches in progress. Needs `POCKETBASE_URL` and `GAME_SECRET`.                                                                                                                       |
+| PocketBase | Worker without a public address, reached by the game at its internal address on port 8080. Keeps `/pb/pb_data`. Needs the same `GAME_SECRET`. Deployed before the game, and only when `pocketbase/` changes, because each deploy stops it. |
 
 Images are built for x86-64, the server's architecture. Secrets live in GitHub Actions secrets and
 Tenkai variables.
