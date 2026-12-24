@@ -1,0 +1,53 @@
+:root {
+	--night: #1c1038;
+	--outline: #0b1020;
+	--trim: #ff3e00;
+	--ink: #eafcff;
+	--dim: #9fd0de;
+	--gold: #ffd23f;
+	--cyan: #3be8ff;
+	--green: #6be04a;
+	--line: #1d6f92;
+}
+
+/* The machine is 56.25rem high and 54.5rem wide: it grows and shrinks with the window. */
+@media (width > 40rem) {
+	:root {
+		font-size: max(10px, min(100dvh / 56.25, 100vw / 54.5));
+	}
+}
+
+body {
+	background: var(--night);
+	color: var(--ink);
+	font-family: 'JetBrains Mono Variable', monospace;
+}
+
+h1,
+h2 {
+	line-height: 1.15;
+	font-weight: 800;
+	text-shadow: 0 0 18px rgb(from currentColor r g b / 0.6);
+}
+
+h1 {
+	font-size: 2.25rem;
+}
+
+h2 {
+	font-size: 1.5rem;
+}
+
+ul {
+	padding: 0;
+	list-style: none;
+}
+
+a {
+	color: var(--gold);
+}
+
+:focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: 4px;
+}

@@ -1,35 +1,50 @@
 <script lang="ts">
-	import type { MatchView } from '#lib/game/messages.ts';
 	import { settings } from '#lib/game/settings.ts';
-	import Board from '#lib/ui/Board.svelte';
+	import Cabinet from '#lib/ui/Cabinet.svelte';
 	import { Connection } from '#lib/ui/connection.svelte.ts';
 	import { readDirection } from '#lib/ui/keys.ts';
+	import { LiveMatch } from '#lib/ui/live-match.svelte.ts';
+	import MatchScreen from '#lib/ui/MatchScreen.svelte';
+	import type { Action } from '#lib/ui/RoundButton.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const connection = new Connection();
-	let match = $state.raw<MatchView | null>(null);
+	const live = new LiveMatch();
 
-	const snake = $derived(match?.snakes[0]);
+	const isPlaying = $derived(live.view !== null && live.view.winnerId === null);
 	const status = $derived.by(() => {
 		if (!connection.isOpen) return 'Connecting…';
-		if (!match) return 'Press Space to start';
-		if (match.winnerId) return 'You win! Press Space to play again';
-		if (snake?.state === 'crashed') return `Crash! Back in ${settings.respawnSeconds} seconds`;
+		if (!live.view) return 'Press Space to start';
+		if (!isPlaying) return 'Press Space to play again';
+		if (live.view.snakes[0].state === 'crashed')
+			return `Back in ${settings.respawnSeconds} seconds`;
 		return 'Arrows, WASD or ZQSD to steer';
 	});
 
 	$effect(() =>
 		connection.open('', (message) => {
-			if (message.type === 'match') match = message.match;
+			if (message.type === 'match') live.show(message.match);
 		})
 	);
 
 	$effect(() => {
 		// A solo match ends with its connection.
-		if (!connection.isOpen) match = null;
+		if (!connection.isOpen) live.clear();
 	});
+
+	const start = () => connection.send({ type: 'start' });
+
+	const actions = $derived<Action[]>([
+		{
+			label: live.view ? 'Play again' : 'Start',
+			color: 'green',
+			onclick: start,
+			isDisabled: !connection.isOpen || isPlaying
+		},
+		{ label: 'Leave', color: 'pink', href: '/' }
+	]);
 
 	function onkeydown(event: KeyboardEvent) {
 		const direction = readDirection(event);
@@ -37,7 +52,7 @@
 
 		if (event.code === 'Space' && !(event.target instanceof HTMLButtonElement)) {
 			event.preventDefault();
-			connection.send({ type: 'start' });
+			start();
 		}
 	}
 </script>
@@ -48,9 +63,6 @@
 
 <svelte:window {onkeydown} />
 
-<main>
-	<p><a href="/">Home</a> · <span data-testid="player">{data.player.name}</span></p>
-	<p>Apples: <span data-testid="apples">{snake?.apples ?? 0}</span> / {settings.applesToWin}</p>
-	<Board {match} />
-	<p role="status">{status}</p>
-</main>
+<Cabinet {actions}>
+	<MatchScreen {live} playerId={data.player.id} {status} />
+</Cabinet>
